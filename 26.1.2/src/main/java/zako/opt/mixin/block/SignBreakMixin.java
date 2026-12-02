@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import zako.opt.block.SignBoard;
+import zako.opt.block.BreakingSigns;
 
 @Mixin(ClientLevel.class)
 public class SignBreakMixin {
@@ -17,7 +17,7 @@ public class SignBreakMixin {
 	private void zakoopt$signBreaking(int id, BlockPos pos, int progress, CallbackInfo ci) {
 		if (((ClientLevel) (Object) this).getBlockEntity(pos) instanceof SignBlockEntity) {
 			boolean breaking = progress >= 0 && progress < 10;
-			if (breaking ? SignBoard.BREAKING.add(pos.asLong()) : SignBoard.BREAKING.remove(pos.asLong())) {
+			if (breaking ? BreakingSigns.POSITIONS.add(pos.asLong()) : BreakingSigns.POSITIONS.remove(pos.asLong())) {
 				Minecraft.getInstance().levelRenderer.setSectionDirty(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()),
 						SectionPos.blockToSectionCoord(pos.getZ()));
 			}

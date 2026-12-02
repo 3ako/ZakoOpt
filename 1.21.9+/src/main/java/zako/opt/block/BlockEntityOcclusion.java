@@ -22,6 +22,7 @@ public class BlockEntityOcclusion {
 	private final int MAX_STEPS = 256;
 	private Vec3 frame;
 	private int budget;
+	private boolean inWall;
 
 	private record Traced(double x, double y, double z, long tick, boolean hidden) {
 	}
@@ -34,6 +35,11 @@ public class BlockEntityOcclusion {
 		if (camera != frame) {
 			frame = camera;
 			budget = BUDGET;
+			// a spectator camera inside a wall would see every ray blocked at once; vanilla and Sodium stop culling there too
+			inWall = level.getBlockState(BlockPos.containing(camera)).isSolidRender();
+		}
+		if (inWall) {
+			return false;
 		}
 		OcclusionSlot slot = (OcclusionSlot) blockEntity;
 		long tick = level.getGameTime();

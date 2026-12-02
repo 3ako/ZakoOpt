@@ -35,7 +35,6 @@ import zako.opt.mixin.entity.ModelPartCubeAccessor;
 import zako.opt.text.SignTextMesh;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -45,7 +44,6 @@ public class SignBoard {
 	private final Material CUTOUT = new Material(DefaultTerrainRenderPasses.CUTOUT, AlphaCutoffParameter.HALF, false);
 	private final AtomicBoolean FAILED = new AtomicBoolean();
 	// crack overlays are drawn by the sign renderer: a sign being broken stays a block entity
-	public final Set<Long> BREAKING = ConcurrentHashMap.newKeySet();
 
 	// own copies: the renderer's models get their part visibility set on the render thread meanwhile; the layers are code-defined
 	private final Map<WoodType, ModelPart> SIGNS = new ConcurrentHashMap<>();
@@ -53,7 +51,7 @@ public class SignBoard {
 
 	public boolean bake(BlockEntity blockEntity, Object renderer, ChunkBuildBuffers buffers, LevelSlice level) {
 		if (!(blockEntity instanceof SignBlockEntity sign) || renderer == null || renderer.getClass() != SignRenderer.class && renderer.getClass() != HangingSignRenderer.class
-				|| !Features.SIGN_CACHE.on || Features.shaders() || FAILED.get() || BREAKING.contains(blockEntity.getBlockPos().asLong())) {
+				|| !Features.SIGN_CACHE.on || Features.shaders() || FAILED.get() || BreakingSigns.POSITIONS.contains(blockEntity.getBlockPos().asLong())) {
 			return false;
 		}
 		try {

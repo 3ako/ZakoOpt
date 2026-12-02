@@ -39,7 +39,7 @@ public class CreateFarTickers {
 		double far = Features.CREATE_FAR_TICK.distance;
 		double view = mc.options.getEffectiveRenderDistance() * 16 + 32;
 		List<TickingBlockEntity> woken = new ArrayList<>();
-		parkedCursor = slice(parked, parkedCursor, t -> t.isRemoved() || !far(t.getPos(), cam, far, view) && woken.add(t));
+		parkedCursor = slice(parked, parkedCursor, t -> t.isRemoved() || !level.isLoaded(t.getPos()) || !far(t.getPos(), cam, far, view) && woken.add(t));
 		cursor = slice(tickers, cursor, t -> !t.isRemoved() && create(t) && far(t.getPos(), cam, far, view) && parked.add(t));
 		tickers.addAll(woken);
 	}
