@@ -21,8 +21,9 @@ public class MixinPlugin implements IMixinConfigPlugin {
 	public static final boolean LUNAR = MixinPlugin.class.getClassLoader().getResource("com/moonsworth/lunar/genesis/Genesis.class") != null;
 	private static final List<String> LUNAR_MIXINS = List.of("gl.LunarMultiDrawMixin", "gl.LunarSodiumMultiDrawMixin", "block.BlockEntityRenderDispatcherCullMixin");
 	private static final List<String> NO_LUNAR_MIXINS = List.of("block.BlockEntityRenderDispatcherCullWrapMixin");
-	// NeoForge runs the same jar without Fabric Loader; the OFF mixins have no target there, the ONLY ones stand in for them
-	public static final boolean NEOFORGE = MixinPlugin.class.getClassLoader().getResource("net/fabricmc/loader/api/FabricLoader.class") == null;
+	// NeoForge runs the same jar; the OFF mixins have no target there, the ONLY ones stand in for them. Sinytra Connector brings Fabric Loader classes to NeoForge
+	public static final boolean NEOFORGE = MixinPlugin.class.getClassLoader().getResource("net/fabricmc/loader/api/FabricLoader.class") == null
+			|| MixinPlugin.class.getClassLoader().getResource("net/neoforged/fml/loading/FMLLoader.class") != null;
 	private static final List<String> NEOFORGE_OFF = List.of("block.BlockEntityRenderDispatcherCullWrapMixin", "block.BlockEntityRenderDispatcherMixin", "block.BlockEntityRenderStatePoolMixin",
 			"block.LevelRendererCrackTessMixin");
 	private static final List<String> NEOFORGE_ONLY = List.of("block.NeoBlockEntityRenderDispatcherMixin", "block.NeoLevelRendererCrackMixin");
