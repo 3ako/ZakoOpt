@@ -35,7 +35,7 @@ public abstract class QuadParticleGroupMixin extends ParticleGroup<SingleQuadPar
 		}
 	}
 
-	@WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;extract"))
+	@WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;extract(Lnet/minecraft/client/renderer/state/QuadParticleRenderState;Lnet/minecraft/client/Camera;F)V"))
 	private boolean zakoopt$lod(SingleQuadParticle particle, QuadParticleRenderState state, Camera camera, float partialTick) {
 		ParticleAccessor pos = (ParticleAccessor) particle;
 		return ParticleLod.keep(particle, pos.zakoopt$x(), pos.zakoopt$y(), pos.zakoopt$z(), camera.position());
