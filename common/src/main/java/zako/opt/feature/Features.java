@@ -61,6 +61,7 @@ public class Features {
 	public final FarLeavesFeature FAR_LEAVES = add(new FarLeavesFeature());
 	public final MovingBlockFlatLightFeature MOVING_BLOCK_FLAT_LIGHT = add(new MovingBlockFlatLightFeature());
 	public final MovingBlockCacheFeature MOVING_BLOCK_CACHE = add(new MovingBlockCacheFeature());
+	public final BlockDisplayCacheFeature BLOCK_DISPLAY_CACHE = add(new BlockDisplayCacheFeature());
 	public final BlockEntityCacheFeature BLOCK_ENTITY_CACHE = add(new BlockEntityCacheFeature());
 	public final BlockEntityEarlyCullFeature BLOCK_ENTITY_EARLY_CULL = add(new BlockEntityEarlyCullFeature());
 	public final SignCacheFeature SIGN_CACHE = add(new SignCacheFeature());

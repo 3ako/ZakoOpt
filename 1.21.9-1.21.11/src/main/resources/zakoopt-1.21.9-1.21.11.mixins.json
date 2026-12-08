@@ -13,6 +13,7 @@
 		"gl.MinecraftTimerMixin",
 		"block.BlockEntityRenderStateMixin",
 		"block.BlockFeatureRendererMixin",
+		"block.BlockSubmitCacheMixin",
 		"block.ChestRendererInvoker",
 		"block.PistonHeadRendererMixin",
 		"block.PistonMovingStateMixin",
