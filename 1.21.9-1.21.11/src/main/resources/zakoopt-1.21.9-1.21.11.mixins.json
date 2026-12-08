@@ -30,7 +30,10 @@
 		"entity.ModelFeatureRendererInvoker",
 		"entity.ModelFeatureRendererMixin",
 		"entity.ModelStorageAccessor",
-		"hud.GameRendererHudMixin"
+		"hud.GameRendererHudMixin",
+		"hud.GuiItemStatePoolMixin",
+		"hud.ItemStatePoolFrameMixin",
+		"hud.TrackingItemStateAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
