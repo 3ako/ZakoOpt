@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import lombok.AllArgsConstructor;
 import lombok.experimental.UtilityClass;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,7 +24,6 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 // 1.21.4's text mesh cache for the PreparedText versions: they still lay a line out glyph by glyph on every draw, a glyph
 // instance and Sodium's per-glyph hook (a CallbackInfo and a MemoryStack lookup each) per character per frame, 12% of the
@@ -48,7 +48,16 @@ public class TextMeshCache {
 	private record Mesh(List<Segment> segments) {
 	}
 
-	public record Key(FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background) {
+	@AllArgsConstructor
+	private static final class Key {
+		FormattedCharSequence text;
+		float x;
+		float y;
+		int color;
+		boolean shadow;
+		Font.DisplayMode mode;
+		int background;
+
 		@Override
 		public boolean equals(Object o) {
 			return o instanceof Key k && k.text == text && k.x == x && k.y == y && k.color == color && k.shadow == shadow
@@ -67,20 +76,27 @@ public class TextMeshCache {
 		}
 	}
 
+	private final Key LOOKUP = new Key(null, 0, 0, 0, false, null, 0);
+
 	public boolean applies(FormattedCharSequence text) {
 		return !recording && Features.PREPARED_TEXT_CACHE.on && !RATE.resting() && StableText.isStable(text) && RenderSystem.isOnRenderThread();
 	}
 
-	public Matrix4f identity() {
-		return IDENTITY;
-	}
-
-	// false: draw the vanilla way; record draws the line into the given buffers with the identity matrix and light 0
-	public boolean draw(Key key, Matrix4f pose, MultiBufferSource buffers, int light, Consumer<MultiBufferSource> record) {
+	// false: draw the vanilla way
+	public boolean draw(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background,
+						Matrix4f pose, MultiBufferSource buffers, int light) {
+		Key key = LOOKUP;
+		key.text = text;
+		key.x = x;
+		key.y = y;
+		key.color = color;
+		key.shadow = shadow;
+		key.mode = mode;
+		key.background = background;
 		Mesh mesh = CACHE.get(key);
 		RATE.count(mesh != null);
 		if (mesh == null) {
-			CACHE.put(key, SEEN);
+			CACHE.put(new Key(text, x, y, color, shadow, mode, background), SEEN);
 			return false;
 		}
 		if (mesh == UNCACHEABLE) {
@@ -88,12 +104,12 @@ public class TextMeshCache {
 		}
 		if (mesh == SEEN) {
 			// obfuscated glyphs are re-randomized on every draw, so they must not be frozen
-			if (!key.text.accept((index, style, codePoint) -> !style.isObfuscated())) {
-				CACHE.put(key, UNCACHEABLE);
+			if (!text.accept((index, style, codePoint) -> !style.isObfuscated())) {
+				CACHE.replace(key, UNCACHEABLE);
 				return false;
 			}
-			mesh = record(record);
-			CACHE.put(key, mesh);
+			mesh = record(font, text, x, y, color, shadow, mode, background);
+			CACHE.replace(key, mesh);
 		}
 		return emit(mesh, pose, buffers, light);
 	}
@@ -107,11 +123,11 @@ public class TextMeshCache {
 		recording = on;
 	}
 
-	private Mesh record(Consumer<MultiBufferSource> draw) {
+	private Mesh record(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background) {
 		Recorder recorder = new Recorder();
 		recording = true;
 		try {
-			draw.accept(recorder);
+			font.drawInBatch(text, x, y, color, shadow, IDENTITY, recorder, mode, background, 0);
 		} finally {
 			recording = false;
 			recorder.flush();
