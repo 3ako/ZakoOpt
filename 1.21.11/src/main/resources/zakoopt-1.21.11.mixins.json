@@ -18,7 +18,8 @@
 		"gl.GlTextureViewMixin",
 		"gl.RenderTypeAccessor",
 		"gl.RenderTypeDrawMixin",
-		"gl.RenderTypesMixin"
+		"gl.RenderTypesMixin",
+		"text.GlyphRenderStateMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
