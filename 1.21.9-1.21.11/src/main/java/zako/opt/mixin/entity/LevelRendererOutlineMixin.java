@@ -34,10 +34,10 @@ public class LevelRendererOutlineMixin {
 		zakoopt$outlineDirty = glowing;
 	}
 
-	// ...and blends that empty target over the frame
+	// ...and blends that empty target over the frame. The level render state is already reset here, so the flag comes from the clear
 	@Inject(method = "doEntityOutline", at = @At("HEAD"), cancellable = true)
 	private void zakoopt$skipEmptyOutline(CallbackInfo ci) {
-		if (!levelRenderState.haveGlowingEntities && Features.OUTLINE_SKIP.on) {
+		if (!zakoopt$outlineDirty && Features.OUTLINE_SKIP.on) {
 			ci.cancel();
 		}
 	}
