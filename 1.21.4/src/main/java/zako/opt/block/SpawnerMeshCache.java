@@ -22,6 +22,7 @@ import zako.opt.gl.RawVertices;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -161,33 +162,42 @@ public class SpawnerMeshCache {
 	// one segment per run of draws into the same render type, as the vanilla buffer source would see them
 	private static final class Recorder implements MultiBufferSource {
 		final List<Segment> segments = new ArrayList<>();
-		RenderType type;
-		BufferBuilder builder;
+		// every type stays open to the end: an item writes its glint and base buffers interleaved through one consumer
+		final Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
+		final List<ByteBufferBuilder> extra = new ArrayList<>();
 
 		@Override
 		public VertexConsumer getBuffer(RenderType renderType) {
-			if (renderType != type) {
-				flush();
-				type = renderType;
-				builder = new BufferBuilder(SCRATCH, renderType.mode(), renderType.format());
+			BufferBuilder builder = builders.get(renderType);
+			if (builder == null) {
+				ByteBufferBuilder memory = SCRATCH;
+				if (!builders.isEmpty()) {
+					memory = new ByteBufferBuilder(16384);
+					extra.add(memory);
+				}
+				builder = new BufferBuilder(memory, renderType.mode(), renderType.format());
+				builders.put(renderType, builder);
 			}
 			return builder;
 		}
 
 		void flush() {
-			if (builder == null) {
-				return;
-			}
-			try (MeshData mesh = builder.build()) {
-				if (mesh != null) {
-					ByteBuffer src = mesh.vertexBuffer();
-					ByteBuffer copy = ByteBuffer.allocateDirect(src.remaining());
-					MemoryUtil.memCopy(MemoryUtil.memAddress(src), MemoryUtil.memAddress(copy), src.remaining());
-					segments.add(index(type, mesh.drawState().format(), copy, mesh.drawState().vertexCount()));
+			try {
+				for (Map.Entry<RenderType, BufferBuilder> e : builders.entrySet()) {
+					try (MeshData mesh = e.getValue().build()) {
+						if (mesh != null) {
+							ByteBuffer src = mesh.vertexBuffer();
+							ByteBuffer copy = ByteBuffer.allocateDirect(src.remaining());
+							MemoryUtil.memCopy(MemoryUtil.memAddress(src), MemoryUtil.memAddress(copy), src.remaining());
+							segments.add(index(e.getKey(), mesh.drawState().format(), copy, mesh.drawState().vertexCount()));
+						}
+					}
 				}
+			} finally {
+				builders.clear();
+				extra.forEach(ByteBufferBuilder::close);
+				extra.clear();
 			}
-			builder = null;
-			type = null;
 		}
 	}
 }
