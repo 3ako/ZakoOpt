@@ -22,6 +22,7 @@
 		"entity.ModelResetPoseMixin",
 		"entity.PosePoolFrameMixin",
 		"entity.SubmitPosePoolMixin",
+		"entity.DisplayOrientationMixin",
 		"entity.ModelPartAccessor",
 		"DebugScreenEntriesMixin",
 		"block.SpawnerRendererMixin",

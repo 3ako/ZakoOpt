@@ -4,6 +4,9 @@ import zako.opt.feature.Features;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import lombok.experimental.UtilityClass;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,12 +17,16 @@ import java.util.List;
 @UtilityClass
 public class PosePool {
 	private final List<PoseStack.Pose> POOL = new ArrayList<>();
+	private final List<Matrix4f> MATRICES = new ArrayList<>();
+	private final Quaternionf ORIENTATION = new Quaternionf();
 	private int used;
+	private int usedMatrices;
 	private Thread renderThread;
 
 	// start of a frame, on the render thread
 	public void reset() {
 		used = 0;
+		usedMatrices = 0;
 		renderThread = Thread.currentThread();
 	}
 
@@ -36,5 +43,16 @@ public class PosePool {
 		PoseStack.Pose pooled = POOL.get(used++);
 		pooled.set(pose);
 		return pooled;
+	}
+
+	public Matrix4f matrix(Matrix4fc pose) {
+		if (usedMatrices == MATRICES.size()) {
+			MATRICES.add(new Matrix4f());
+		}
+		return MATRICES.get(usedMatrices++).set(pose);
+	}
+
+	public Quaternionf orientation() {
+		return ORIENTATION;
 	}
 }
