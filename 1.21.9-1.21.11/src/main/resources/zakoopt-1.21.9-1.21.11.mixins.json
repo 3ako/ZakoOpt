@@ -16,6 +16,7 @@
 		"block.ChestRendererInvoker",
 		"block.PistonHeadRendererMixin",
 		"block.PistonMovingStateMixin",
+		"entity.EntityLightProbeMixin",
 		"entity.ItemLayerAccessor",
 		"entity.ItemStackRenderStateMixin",
 		"entity.LevelRendererOutlineMixin",
