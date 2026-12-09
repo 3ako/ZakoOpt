@@ -20,6 +20,8 @@
 		"entity.EntityTurnsMixin",
 		"entity.HeldItemTurnsMixin",
 		"entity.ModelResetPoseMixin",
+		"entity.EntityCullBoxMixin",
+		"entity.EntityRendererCullBoxMixin",
 		"entity.PosePoolFrameMixin",
 		"entity.SubmitPosePoolMixin",
 		"entity.DisplayOrientationMixin",
