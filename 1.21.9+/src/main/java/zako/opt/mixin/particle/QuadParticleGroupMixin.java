@@ -1,8 +1,6 @@
 package zako.opt.mixin.particle;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleGroup;
@@ -37,9 +35,9 @@ public abstract class QuadParticleGroupMixin extends ParticleGroup<SingleQuadPar
 		}
 	}
 
-	@WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/culling/Frustum;pointInFrustum(DDD)Z"))
-	private boolean zakoopt$lod(Frustum frustum, double x, double y, double z, Operation<Boolean> original,
-								Frustum frustumArg, Camera camera, float partialTick, @Local SingleQuadParticle particle) {
-		return original.call(frustum, x, y, z) && ParticleLod.keep(particle, x, y, z, camera.position());
+	@WrapWithCondition(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;extract(Lnet/minecraft/client/renderer/state/QuadParticleRenderState;Lnet/minecraft/client/Camera;F)V"))
+	private boolean zakoopt$lod(SingleQuadParticle particle, QuadParticleRenderState state, Camera camera, float partialTick) {
+		ParticleAccessor pos = (ParticleAccessor) particle;
+		return ParticleLod.keep(particle, pos.zakoopt$x(), pos.zakoopt$y(), pos.zakoopt$z(), camera.position());
 	}
 }
