@@ -69,6 +69,8 @@
   "zakoopt.option.block_entity_early_cull.tooltip": "Дальние сундуки, таблички и головы отбрасываются самой первой проверкой.",
   "zakoopt.option.moving_block_cache": "Кэш движущихся блоков",
   "zakoopt.option.moving_block_cache.tooltip": "Блоки, которые двигает поршень, строятся один раз и дальше только сдвигаются.",
+  "zakoopt.option.block_display_cache": "Кэш блок-дисплеев",
+  "zakoopt.option.block_display_cache.tooltip": "Блоки в блок-дисплеях и вагонетках строятся один раз и дальше только расставляются.",
   "zakoopt.option.lookup_caches": "Кэш поисков",
   "zakoopt.option.lookup_caches.tooltip": "Запоминает повторяющиеся поиски: свет блок-сущностей, биом поршня, рендереры сущностей.",
   "zakoopt.option.ring_zero_copy": "Вершины без копирования",

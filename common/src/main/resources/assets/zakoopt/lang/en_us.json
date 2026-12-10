@@ -69,6 +69,8 @@
   "zakoopt.option.block_entity_early_cull.tooltip": "Far chests, signs and heads are dropped by the very first check.",
   "zakoopt.option.moving_block_cache": "Moving block cache",
   "zakoopt.option.moving_block_cache.tooltip": "Blocks moved by a piston are built once and then only shifted.",
+  "zakoopt.option.block_display_cache": "Block display cache",
+  "zakoopt.option.block_display_cache.tooltip": "Blocks shown by block displays and carried in minecarts are built once and then only placed.",
   "zakoopt.option.lookup_caches": "Lookup caches",
   "zakoopt.option.lookup_caches.tooltip": "Remembers repeated lookups: block entity light, a piston's biome, entity renderers.",
   "zakoopt.option.ring_zero_copy": "Vertices without copying",
