@@ -27,6 +27,9 @@ FPS A/B on one machine moves ±30 FPS around 300 between runs: a difference insi
 - **Parallel models need at least 24 submits a frame** (`MIN_SUBMITS`): below that the hand-off costs more than it saves.
 - **Entities drawn in a GUI skip item LOD and the far-animation freeze** (2.1.8, #13, #26): their pose is in GUI
   coordinates, so every distance check reads them as far.
+- **Block displays and minecart blocks placed from a cached mesh** (#44, 1.21.10/1.21.11): a state is kept only if its
+  mesh, placed under a test pose, matches what the renderer draws there. 200 block displays + 100 minecarts + 100 falling
+  blocks, 3 pairs: 869/1009/1044 → 1177/1351/1362 FPS (+30–35%). No bench view holds block displays, so no `bench`.
 
 ## Not kept
 

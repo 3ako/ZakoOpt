@@ -19,6 +19,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import zako.opt.Guard;
 import zako.opt.feature.Features;
 import zako.opt.gl.RawVertices;
 
@@ -34,6 +35,7 @@ import java.util.Map;
 public class BlockSubmitCache {
 	// the probe light is one no vertex keeps by itself, the checked one is zero so any light emission of a quad shows
 	private final int PROBE_LIGHT = 0x00500030, CHECK_LIGHT = 0, CHECK_OVERLAY = OverlayTexture.pack(3, 7);
+	private final String MIXIN = "zako.opt.mixin.block.BlockSubmitCacheMixin";
 	private final float POSITION_SLACK = 1e-3f;
 	private final int NORMAL_SLACK = 2;
 
@@ -101,24 +103,35 @@ public class BlockSubmitCache {
 
 	// the renderer under us may be Sodium, Iris or a mod's own: the cache is kept only if placing the origin mesh under another
 	// pose, light and overlay gives the vertices the renderer itself makes there
+	// a throwing renderer turns the feature off and leaves the state to the usual path
 	private Layer[] capture(BlockRenderDispatcher dispatcher, BlockState state) {
-		Layer[] origin = record(dispatcher, state, new PoseStack(), PROBE_LIGHT, OverlayTexture.NO_OVERLAY);
-		PoseStack moved = new PoseStack();
-		moved.translate(3, -2, 5);
-		moved.mulPose(new Quaternionf().rotationXYZ(0.4f, 1.1f, -0.7f));
-		moved.scale(1.5f, 1.5f, 1.5f);
-		Layer[] expected = record(dispatcher, state, moved, CHECK_LIGHT, CHECK_OVERLAY);
-		boolean same = origin.length == expected.length;
-		for (int i = 0; same && i < origin.length; i++) {
-			Layer a = origin[i], b = expected[i];
-			same = a.type == b.type && a.format == b.format && a.count == b.count && matches(a, b, moved.last());
-		}
-		free(expected);
-		if (!same) {
-			free(origin);
+		Layer[] origin = null, expected = null;
+		try {
+			origin = record(dispatcher, state, new PoseStack(), PROBE_LIGHT, OverlayTexture.NO_OVERLAY);
+			PoseStack moved = new PoseStack();
+			moved.translate(3, -2, 5);
+			moved.mulPose(new Quaternionf().rotationXYZ(0.4f, 1.1f, -0.7f));
+			// non-uniform and mirrored, as block displays may be: the normals then need renormalizing
+			moved.scale(1.5f, 0.7f, -1.2f);
+			expected = record(dispatcher, state, moved, CHECK_LIGHT, CHECK_OVERLAY);
+			boolean same = origin.length == expected.length;
+			for (int i = 0; same && i < origin.length; i++) {
+				Layer a = origin[i], b = expected[i];
+				same = a.type == b.type && a.format == b.format && a.count == b.count && matches(a, b, moved.last());
+			}
+			if (same) {
+				Layer[] kept = origin;
+				origin = null;
+				return kept;
+			}
 			return null;
+		} catch (Throwable t) {
+			Guard.fail(t, MIXIN, "capture");
+			return null;
+		} finally {
+			free(origin);
+			free(expected);
 		}
-		return origin;
 	}
 
 	private boolean matches(Layer origin, Layer expected, PoseStack.Pose pose) {
@@ -155,20 +168,26 @@ public class BlockSubmitCache {
 			bytes.put(t, b);
 			return new BufferBuilder(b, t.mode(), t.format());
 		});
-		dispatcher.renderSingleBlock(state, pose, source, light, overlay);
 		List<Layer> layers = new ArrayList<>();
-		builders.forEach((type, builder) -> {
-			try (MeshData mesh = builder.build()) {
-				if (mesh != null) {
-					ByteBuffer src = mesh.vertexBuffer();
-					ByteBuffer copy = MemoryUtil.memAlloc(src.remaining());
-					MemoryUtil.memCopy(src, copy);
-					layers.add(new Layer(type, mesh.drawState().format(), copy, mesh.drawState().vertexCount()));
+		try {
+			dispatcher.renderSingleBlock(state, pose, source, light, overlay);
+			builders.forEach((type, builder) -> {
+				try (MeshData mesh = builder.build()) {
+					if (mesh != null) {
+						ByteBuffer src = mesh.vertexBuffer();
+						ByteBuffer copy = MemoryUtil.memAlloc(src.remaining());
+						MemoryUtil.memCopy(src, copy);
+						layers.add(new Layer(type, mesh.drawState().format(), copy, mesh.drawState().vertexCount()));
+					}
 				}
-			}
-		});
-		bytes.values().forEach(ByteBufferBuilder::close);
-		return layers.toArray(new Layer[0]);
+			});
+			return layers.toArray(new Layer[0]);
+		} catch (Throwable t) {
+			free(layers.toArray(new Layer[0]));
+			throw t;
+		} finally {
+			bytes.values().forEach(ByteBufferBuilder::close);
+		}
 	}
 
 	private void place(Layer layer, PoseStack.Pose pose, int light, int overlay, long dst) {
