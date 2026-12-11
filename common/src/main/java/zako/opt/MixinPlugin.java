@@ -41,6 +41,9 @@ public class MixinPlugin implements IMixinConfigPlugin {
 	// a Sodium class only some releases have: its mixin would log a missing target on all the others
 	private static final String OLD_LEAF_CULL_TARGET = "net/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockOcclusionCache.class";
 
+	//Optimization
+	public static final boolean JirniOptimization = true;
+
 	private static boolean modsAdded;
 
 	// every config uses this plugin: only the first one asked gets the Sodium and Create mixins
