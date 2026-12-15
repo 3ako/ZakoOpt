@@ -12,11 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import zako.opt.text.TextMeshCache;
 
 @Mixin(Font.class)
-public class FontMixin {
+public class FontMixin implements TextMeshCache.Drawer {
 	@Shadow
 	private int drawInternal(FormattedCharSequence text, float x, float y, int color, boolean shadow, Matrix4f pose,
 							 MultiBufferSource buffers, Font.DisplayMode mode, int background, int light) {
 		throw new AssertionError();
+	}
+
+	@Override
+	public int zakoopt$drawInternal(FormattedCharSequence text, float x, float y, int color, boolean shadow, Matrix4f pose,
+									MultiBufferSource buffers, Font.DisplayMode mode, int background, int light) {
+		return drawInternal(text, x, y, color, shadow, pose, buffers, mode, background, light);
 	}
 
 	@Inject(method = "drawInternal(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I",
@@ -26,9 +32,8 @@ public class FontMixin {
 		if (!TextMeshCache.applies(text)) {
 			return;
 		}
-		Integer width = TextMeshCache.draw(new TextMeshCache.Key(text, x, y, color, shadow, mode, background, false), pose, buffers, light,
-				recorder -> drawInternal(text, x, y, color, shadow, TextMeshCache.identity(), recorder, mode, background, 0));
-		if (width != null) {
+		int width = TextMeshCache.draw(this, text, x, y, color, shadow, mode, background, pose, buffers, light);
+		if (width != TextMeshCache.MISS) {
 			cir.setReturnValue(width);
 		}
 	}
