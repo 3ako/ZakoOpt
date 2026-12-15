@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
+import lombok.AllArgsConstructor;
 import lombok.experimental.UtilityClass;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,21 +25,27 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.ToIntFunction;
 
 // 1.21.1 lays text out glyph by glyph on every draw. A line seen again is drawn once in its own space into a recorder,
 // keeping the vanilla order of buffer switches, and from then on replayed: positions through the caller's matrix, light
 // swapped in. A line is recorded on its second sighting, so text that changes every frame stays on the vanilla path.
 @UtilityClass
 public class TextMeshCache {
+	public final int MISS = Integer.MIN_VALUE;
 	private final Matrix4f IDENTITY = new Matrix4f();
 	private final ByteBufferBuilder SCRATCH = new ByteBufferBuilder(4096);
 	private final Mesh SEEN = new Mesh(List.of(), 0);
 	private final Mesh UNCACHEABLE = new Mesh(List.of(), 0);
 	private final HitRate RATE = new HitRate();
 	private final Map<Key, Mesh> CACHE = new LruMap<>(4096);
+	private final Key LOOKUP = new Key(null, 0, 0, 0, false, null, 0, false);
 	private boolean recording;
 	public int generation;
+
+	public interface Drawer {
+		int zakoopt$drawInternal(FormattedCharSequence text, float x, float y, int color, boolean shadow, Matrix4f pose,
+								 MultiBufferSource buffers, Font.DisplayMode mode, int background, int light);
+	}
 
 	// recorded under a shader pack, the vertices are in Iris's extended format: never replayed into a vanilla buffer
 	private record Segment(RenderType type, VertexFormat format, ByteBuffer vertices, int count) {
@@ -47,7 +54,17 @@ public class TextMeshCache {
 	private record Mesh(List<Segment> segments, int width) {
 	}
 
-	public record Key(FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background, boolean inverseDepth) {
+	@AllArgsConstructor
+	private static final class Key {
+		FormattedCharSequence text;
+		float x;
+		float y;
+		int color;
+		boolean shadow;
+		Font.DisplayMode mode;
+		int background;
+		boolean inverseDepth;
+
 		@Override
 		public boolean equals(Object o) {
 			return o instanceof Key k && k.text == text && k.x == x && k.y == y && k.color == color && k.shadow == shadow
@@ -70,31 +87,37 @@ public class TextMeshCache {
 		return !recording && Features.PREPARED_TEXT_CACHE.on && !RATE.resting() && StableText.isStable(text) && RenderSystem.isOnRenderThread();
 	}
 
-	public Matrix4f identity() {
-		return IDENTITY;
-	}
-
-	// null: draw the vanilla way; record draws the line into the given buffers with the identity matrix and light 0
-	public Integer draw(Key key, Matrix4f pose, MultiBufferSource buffers, int light, ToIntFunction<MultiBufferSource> record) {
+	// MISS: draw the vanilla way
+	public int draw(Drawer drawer, FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background,
+					Matrix4f pose, MultiBufferSource buffers, int light) {
+		Key key = LOOKUP;
+		key.text = text;
+		key.x = x;
+		key.y = y;
+		key.color = color;
+		key.shadow = shadow;
+		key.mode = mode;
+		key.background = background;
+		key.inverseDepth = false;
 		Mesh mesh = CACHE.get(key);
 		RATE.count(mesh != null);
 		if (mesh == null) {
-			CACHE.put(key, SEEN);
-			return null;
+			CACHE.put(new Key(text, x, y, color, shadow, mode, background, false), SEEN);
+			return MISS;
 		}
 		if (mesh == UNCACHEABLE) {
-			return null;
+			return MISS;
 		}
 		if (mesh == SEEN) {
 			// obfuscated glyphs are re-randomized on every draw, so they must not be frozen
-			if (!key.text.accept((index, style, codePoint) -> !style.isObfuscated())) {
-				CACHE.put(key, UNCACHEABLE);
-				return null;
+			if (!text.accept((index, style, codePoint) -> !style.isObfuscated())) {
+				CACHE.replace(key, UNCACHEABLE);
+				return MISS;
 			}
-			mesh = record(record);
-			CACHE.put(key, mesh);
+			mesh = record(drawer, text, x, y, color, shadow, mode, background);
+			CACHE.replace(key, mesh);
 		}
-		return emit(mesh, pose, buffers, light) ? mesh.width : null;
+		return emit(mesh, pose, buffers, light) ? mesh.width : MISS;
 	}
 
 	public void clear() {
@@ -106,12 +129,12 @@ public class TextMeshCache {
 		recording = on;
 	}
 
-	private Mesh record(ToIntFunction<MultiBufferSource> draw) {
+	private Mesh record(Drawer drawer, FormattedCharSequence text, float x, float y, int color, boolean shadow, Font.DisplayMode mode, int background) {
 		Recorder recorder = new Recorder();
 		recording = true;
 		int width;
 		try {
-			width = draw.applyAsInt(recorder);
+			width = drawer.zakoopt$drawInternal(text, x, y, color, shadow, IDENTITY, recorder, mode, background, 0);
 		} finally {
 			recording = false;
 			recorder.flush();
