@@ -8,6 +8,7 @@
 		"block.ChestRendererInvoker",
 		"block.NeoBlockEntityRenderDispatcherMixin",
 		"block.PistonHeadRendererMixin",
+		"entity.EntityLightProbeMixin",
 		"entity.ItemLayerAccessor",
 		"entity.ItemStackRenderStateMixin",
 		"gl.GameRendererTimerMixin",
