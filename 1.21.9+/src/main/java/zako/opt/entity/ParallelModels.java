@@ -10,7 +10,6 @@ import lombok.experimental.UtilityClass;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -193,7 +192,7 @@ public class ParallelModels {
 	}
 
 	private int normal(float c) {
-		return (int) (Mth.clamp(c, -1.0F, 1.0F) * 127.0F) & 0xFF;
+		return (int) (Math.clamp(c, -1.0F, 1.0F) * 127.0F) & 0xFF;
 	}
 
 	// mirrors ModelPart.render / translateAndRotate / Cube.compile, reading the snapshot instead of the shared part
