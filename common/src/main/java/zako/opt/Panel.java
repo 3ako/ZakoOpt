@@ -5,7 +5,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -133,7 +132,7 @@ public abstract class Panel extends PanelScreen {
 		scrollTop = top;
 		scrollBottom = bottom;
 		scrollX1 = x1;
-		scroll = Mth.clamp(scroll, 0, Math.max(0, contentHeight - (bottom - top)));
+		scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - (bottom - top)));
 		c.clip(x0, top, x1, bottom);
 		clipTop = top;
 		clipBottom = bottom;
@@ -204,7 +203,7 @@ public abstract class Panel extends PanelScreen {
 
 	private void slide(double x) {
 		ZakoOptions.Distance d = dragging.slider();
-		double t = Mth.clamp((x - dragging.x0() - 4) / (dragging.x1() - dragging.x0() - 8), 0, 1);
+		double t = Math.clamp((x - dragging.x0() - 4) / (dragging.x1() - dragging.x0() - 8), 0, 1);
 		d.set().accept(d.min() + (int) Math.round(t * (d.max() - d.min())));
 	}
 
